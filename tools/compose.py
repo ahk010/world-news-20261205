@@ -112,7 +112,7 @@ for i in range(6):
     d.text((x,136), labels[i], font=F_num_label, fill=(160,160,160))
 
 # Cards
-card_w,card_h=242,180
+card_w,card_h=242,178
 cols=4
 rows=3
 start_x=16
@@ -179,9 +179,10 @@ for idx,c in enumerate(cards):
         sy+= d.textlength('A', font=F_summary)*1.6
     # WHY
     d.text((x+8,y+152), 'WHY IT MATTERS', font=F_why_label, fill=(255,140,0))
-    # why text one line
-    why_text=wrap_pixels(c[3], F_why_text, card_w-24-40, 1)[0]
-    d.text((x+110,y+152), why_text, font=F_why_text, fill=(255,255,255))
+    # why text one line starting x+104, max width card_w-104-8
+    why_max_w = card_w - 104 - 8
+    why_text = wrap_pixels(c[3], F_why_text, why_max_w, 1)[0]
+    d.text((x+104,y+152), why_text, font=F_why_text, fill=(255,255,255))
     # source right bottom
     d.text((x+card_w-8 - d.textlength(c[4], font=F_source), y+card_h-14), c[4], font=F_source, fill=(140,140,140))
     # record last line y coordinate (last of summary or why)
@@ -189,7 +190,7 @@ for idx,c in enumerate(cards):
     last_line_positions.append(last_y)
 
 # bottom map and also today
-map_x, map_y = 40, 720
+map_x, map_y = 40, 722
 map_w, map_h = 300,210
 right_x = map_x+map_w+20
 # map image
@@ -202,11 +203,21 @@ if os.path.exists(map_path):
         d.rectangle([map_x,map_y,map_x+map_w,map_y+map_h], fill=(16,16,16))
 else:
     d.rectangle([map_x,map_y,map_x+map_w,map_y+map_h], fill=(16,16,16))
-# dots
+# dots with geographic labels and de-overlap by 8px if needed
 dots=[(0.45,0.58),(0.78,0.42),(0.56,0.30),(0.62,0.50),(0.15,0.35),(0.18,0.40),(0.20,0.42),(0.83,0.36),(0.12,0.38),(0.88,0.78),(0.22,0.45),(0.25,0.40)]
+# desired regions order check (for reference): 1 W.AF,2 China,3 Ukraine,4 Hormuz,5 US,6 US,7 US,8 Korea,9 US,10 Australia,11 US,12 US
+placed=[]
 for i,pt in enumerate(dots):
     px=map_x+int(pt[0]*map_w)
     py=map_y+int(pt[1]*map_h)
+    # check overlap with previous points: if same or within 12px, shift up/down by 8px alternately
+    shift=0
+    for j,(ox,oy) in enumerate(placed):
+        if abs(px-ox)<=12 and abs(py-oy)<=12:
+            # alternate shift up/down by 8px
+            shift = (8 if (i%2==0) else -8)
+            py += shift
+    placed.append((px,py))
     d.ellipse([px-8,py-8,px+8,py+8], fill=(255,140,0))
     d.text((px+10,py-8), str(i+1), font=F_region, fill=(255,255,255))
 
@@ -221,11 +232,10 @@ for i,txt in enumerate(col1):
 for i,txt in enumerate(col2):
     d.text((right_x+340,map_y+36+i*18), txt, font=F_also, fill=(180,180,180))
 
-# footer three lines centered
+# footer three lines left-aligned at y=975/990/1005
 foot_lines=['DATE CHECK — every story dated 4-5 Dec 2026 · UTC day boundaries respected','SOURCES: AP · Reuters · Anadolu · WSJ · BBC · Al Jazeera · Yonhap · SEC · IEC','Original editorial layout · all images AI illustrations · compiled 5 Dec 2026']
 for i,l in enumerate(foot_lines):
-    w=d.textlength(l, font=F_footer)
-    d.text(((W-w)/2,945 + i*15), l, font=F_footer, fill=(140,140,140))
+    d.text((16,975 + i*15), l, font=F_footer, fill=(140,140,140))
 
 # print last line positions for each card
 for i,ypos in enumerate(last_line_positions, start=1):
