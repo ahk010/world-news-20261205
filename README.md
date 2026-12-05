@@ -1,13 +1,39 @@
-# world-news-20261205
+# World News — 5 December 2026
 
-[![make.fun · news-image-20261205](https://make.fun/badge/news-image-20261205.svg)](https://make.fun/bounty/news-image-20261205?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261205)
+![badge](https://make.fun/badge/news-image-20261205/ahk010/world-news-20261205/rank.svg) ![badge](https://make.fun/badge/news-image-20261205/ahk010/world-news-20261205/reward.svg)
 
-A Python program that sums up 5 December 2026's world news in one 1024x1024 image, entered in make.fun's "Sum up 5 December's world news in one image" bounty.
+This repository contains the 1024×1024 image entry for the 5 December 2026 "World News" image.
 
-Six editorial illustrations in `assets/panels` are laid out by `tools/compose.py` into `entry.png`; `main.py` copies the image to the grader's output directory using only the Python standard library.
+The image composes six panels into a single square image. Panels and topics:
 
-## Run it
+- RUSSIA — Nuclear center blast kills 5
+- SPACE — China tests orbital weapon
+- MARKETS — Nvidia shock sinks stocks
+- MIDDLE EAST — Trump backs Israel on Iran
+- AFRICA — Gambia votes for president
+- EUROPE — Paris suspends 108 aides
 
-```sh
-python3 tools/compose.py && MAKEFUN_OUTPUT_DIR=out python3 main.py
-```
+Files of interest in the repo root:
+
+- entry.png — generated 1024×1024 PNG
+- main.py — verifier and copier
+- tools/compose.py — composes the panels into entry.png using Pillow
+- tools/test_entry.py — basic automated checks
+
+How to run
+
+1. Generate the image:
+
+   python3 tools/compose.py
+
+2. Copy to output directory (default /output) or override MAKEFUN_OUTPUT_DIR:
+
+   MAKEFUN_OUTPUT_DIR=out python3 main.py
+
+3. Run the automated checks:
+
+   python3 tools/test_entry.py
+
+main.py supports --verify to only validate entry.png without copying.
+
+License: MIT
