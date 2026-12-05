@@ -10,12 +10,12 @@ font_bold = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
 font_reg = '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'
 
 PANELS = [
-    ('RUSSIA', 'Nuclear center blast kills 5', 'russia-blast.jpg'),
-    ('SPACE', 'China tests orbital weapon', 'china-space.jpg'),
-    ('MARKETS', 'Nvidia shock sinks stocks', 'markets-nvidia.jpg'),
-    ('MIDDLE EAST', 'Trump backs Israel on Iran', 'iran-strikes.jpg'),
-    ('AFRICA', 'Gambia votes for president', 'gambia-vote.jpg'),
-    ('EUROPE', 'Paris suspends 108 aides', 'paris-school.jpg'),
+    ('OBITUARY', 'Buffett dies at 96', 'buffett-obit.jpg'),
+    ('ASIA', 'China tunnel fire kills 26', 'china-tunnel.jpg'),
+    ('EUROPE', 'Kyiv hit; Poland vows reply', 'kyiv-poland.jpg'),
+    ('MIDDLE EAST', 'F-16 down near Hormuz', 'hormuz-f16.jpg'),
+    ('MARKETS', 'Bitcoin below $50,000', 'btc-crash.jpg'),
+    ('AFRICA', 'Gambia votes with marbles', 'gambia-vote-v2.jpg'),
 ]
 
 W = H = 1024
@@ -175,7 +175,7 @@ def compose():
     by_label = 'BY THE NUMBERS'
     # fixed label font 22px bold
     by_font = ImageFont.truetype(font_bold, 22)
-    stats = '5 dead in Sarov blast · 570+ Gaza meningitis cases · 108 Paris aides suspended'
+    stats = '26 dead in Fujian tunnel · Bitcoin $49,595 · Buffett dies at 96'
     # measure label width (use textlength)
     label_w = sd.textlength(by_label, font=by_font)
     # stats start x (strip local coords), left padding 24
@@ -196,7 +196,7 @@ def compose():
     canvas.paste(strip, (strip_x, strip_y), strip)
 
     # footer at y ~955
-    footer = 'ALSO TODAY: Putin to skip US-hosted G20 · Gaza meningitis cases top 570 · Buffett buried privately · Lagarde to chair WEF · Texas SWAT shooting wounds 5 deputies · Volunteers Day marked worldwide'
+    footer = 'ALSO TODAY: Bolton sentenced to 6 months · Nvidia delays 10-Q · Houthis hit Farasan Port · Hasan execution cleared · Lagarde to chair WEF'
     ffont = ImageFont.truetype(font_reg, 17)
     # wrap to two lines
     max_w = W-120
@@ -221,8 +221,6 @@ def compose():
         draw.text(((W - lw)/2, y + i*22), l, font=ffont, fill=FOOTER_GRAY)
 
     # save with optimization and possible quantize
-    canvas.save(OUT, format='PNG')
-    # try optimized save
     canvas.save(OUT, format='PNG', optimize=True)
     size = os.path.getsize(OUT)
     if size>1000000:
