@@ -205,10 +205,10 @@ for idx,c in enumerate(cards):
     ty= y+90
     for line in title_lines:
         d.text((x+8,ty), line, font=F_head, fill=(255,255,255))
-        ty+= F_head.size * 1.6
+        ty+= F_head.size * 1.35
     # summary wrap 2 lines within card_w-20
     sum_lines=wrap_pixels(c[2], F_summary, card_w-20, 2)
-    sy=y+118
+    sy=y+124
     for line in sum_lines:
         d.text((x+8,sy), line, font=F_summary, fill=(160,160,160))
         sy+= F_summary.size * 1.6
@@ -219,7 +219,7 @@ for idx,c in enumerate(cards):
     why_text = wrap_pixels(c[3], F_why_text, why_max_w, 1)[0]
     d.text((x+104,y+152), why_text, font=F_why_text, fill=(255,255,255))
     # source right bottom
-    d.text((x+card_w-8 - d.textlength(c[4], font=F_source), y+card_h-14), c[4], font=F_source, fill=(140,140,140))
+    d.text((x+card_w-8 - d.textlength(c[4], font=F_source), y+card_h-12), c[4], font=F_source, fill=(140,140,140))
     # record last line y coordinate (last of summary or why)
     last_y = max(sy, y+152)
     last_line_positions.append(last_y)
