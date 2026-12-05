@@ -151,7 +151,42 @@ for idx,c in enumerate(cards):
         except:
             d.rectangle([x,y,x+card_w,y+70], fill=(60,60,60))
     else:
-        d.rectangle([x,y,x+card_w,y+70], fill=(60,60,60))
+        # custom simple SVG-like icons for specific names inside the image area
+        if c[5] in ['icon-cart.png','icon-lock.png','icon-doc.png']:
+            icon_bg=(8,16,30)
+            icon_im=Image.new('RGB',(card_w,70),icon_bg)
+            idraw=ImageDraw.Draw(icon_im)
+            cx = card_w//2
+            cy = 35
+            s=48
+            left = cx - s//2
+            top = cy - s//2
+            # draw cart
+            if c[5]=='icon-cart.png':
+                # draw basket trapezoid (orange) and two wheels
+                idraw.polygon([(left+6, top+18),(left+s-6, top+18),(left+s-18, top+6),(left+18, top+6)], outline=(255,140,0), fill=None, width=3)
+                # handle
+                idraw.line([(left+6, top+18),(left+2, top)], fill=(255,140,0), width=3)
+                # wheels
+                idraw.ellipse([left+10, top+30, left+18, top+38], outline=(255,140,0), width=3)
+                idraw.ellipse([left+s-18, top+30, left+s-10, top+38], outline=(255,140,0), width=3)
+            elif c[5]=='icon-lock.png':
+                # lock body orange rectangle
+                idraw.rectangle([left+10, top+18, left+s-10, top+38], outline=(255,140,0), width=3)
+                # shackle white arc
+                idraw.arc([left+12, top+2, left+s-12, top+36], start=180, end=360, fill=(255,255,255), width=3)
+            elif c[5]=='icon-doc.png':
+                # paper white rectangle with orange folded corner and gray lines
+                idraw.rectangle([left+6, top+6, left+s-8, top+s-6], outline=(255,255,255), fill=None, width=2)
+                # folded corner
+                idraw.polygon([(left+s-20, top+6),(left+s-8, top+6),(left+s-8, top+18)], fill=(255,140,0))
+                # gray lines
+                idraw.line([(left+12, top+20),(left+s-14, top+20)], fill=(180,180,180), width=2)
+                idraw.line([(left+12, top+28),(left+s-20, top+28)], fill=(180,180,180), width=2)
+                idraw.line([(left+12, top+36),(left+s-24, top+36)], fill=(180,180,180), width=2)
+            canvas.paste(icon_im,(x,y))
+        else:
+            d.rectangle([x,y,x+card_w,y+70], fill=(60,60,60))
     # number circle 24px
     ncx, ncy = x+16, y+12
     d.ellipse([ncx-12,ncy-12,ncx+12,ncy+12], fill=(255,140,0))
@@ -165,18 +200,18 @@ for idx,c in enumerate(cards):
     d.text((x+card_w-8-32 - st_w/2, y+8), status, font=F_utc, fill=(255,255,255))
     # region
     d.text((x+8,y+76), c[0], font=F_region, fill=(255,140,0))
-    # title wrap max 2 lines within width card_w-16
-    title_lines=wrap_pixels(c[1], F_head, card_w-16, 2)
+    # title wrap max 2 lines within width card_w-20
+    title_lines=wrap_pixels(c[1], F_head, card_w-20, 2)
     ty= y+90
     for line in title_lines:
         d.text((x+8,ty), line, font=F_head, fill=(255,255,255))
-        ty+= d.textlength('A', font=F_head)*1.6
-    # summary wrap 2 lines
-    sum_lines=wrap_pixels(c[2], F_summary, card_w-16, 2)
+        ty+= F_head.size * 1.6
+    # summary wrap 2 lines within card_w-20
+    sum_lines=wrap_pixels(c[2], F_summary, card_w-20, 2)
     sy=y+118
     for line in sum_lines:
         d.text((x+8,sy), line, font=F_summary, fill=(160,160,160))
-        sy+= d.textlength('A', font=F_summary)*1.6
+        sy+= F_summary.size * 1.6
     # WHY
     d.text((x+8,y+152), 'WHY IT MATTERS', font=F_why_label, fill=(255,140,0))
     # why text one line starting x+104, max width card_w-104-8
@@ -204,7 +239,7 @@ if os.path.exists(map_path):
 else:
     d.rectangle([map_x,map_y,map_x+map_w,map_y+map_h], fill=(16,16,16))
 # dots with geographic labels and de-overlap by 8px if needed
-dots=[(0.45,0.58),(0.78,0.42),(0.56,0.30),(0.62,0.50),(0.15,0.35),(0.18,0.40),(0.20,0.42),(0.83,0.36),(0.12,0.38),(0.88,0.78),(0.22,0.45),(0.25,0.40)]
+dots=[(0.46,0.47),(0.78,0.42),(0.56,0.30),(0.62,0.50),(0.14,0.34),(0.18,0.37),(0.22,0.40),(0.83,0.36),(0.12,0.44),(0.88,0.78),(0.17,0.47),(0.21,0.50)]
 # desired regions order check (for reference): 1 W.AF,2 China,3 Ukraine,4 Hormuz,5 US,6 US,7 US,8 Korea,9 US,10 Australia,11 US,12 US
 placed=[]
 for i,pt in enumerate(dots):
