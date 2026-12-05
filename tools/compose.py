@@ -173,24 +173,26 @@ def compose():
     sd.rounded_rectangle((0,0,strip_w,strip_h), radius=r, fill=(5,10,20,220))
     # label and text
     by_label = 'BY THE NUMBERS'
-    by_font = ImageFont.truetype(font_bold, 20)
+    # fixed label font 22px bold
+    by_font = ImageFont.truetype(font_bold, 22)
     stats = '5 dead in Sarov blast · 570+ Gaza meningitis cases · 108 Paris aides suspended'
-    # draw label
-    sd.text((16,8), by_label, font=by_font, fill=ORANGE)
-    # measure label width and available width for stats (24px side padding)
-    lb = sd.textbbox((0,0), by_label, font=by_font)
-    label_w = lb[2]-lb[0]
-    stats_x = 24 + label_w + 12
-    avail_w = strip_w - stats_x - 24
-    # fit stats text to available width
-    stats_font = fit_text(sd, stats, font_reg, start_size=20, max_width=avail_w)
-    # vertically center texts (strip_h=60)
-    label_h = sd.textbbox((0,0), by_label, font=by_font)[3]
+    # measure label width (use textlength)
+    label_w = sd.textlength(by_label, font=by_font)
+    # stats start x (strip local coords), left padding 24
+    stats_start_x = 24 + label_w + 16
+    avail_w = strip_w - stats_start_x - 24
+    # fit stats text starting at 24px.. start_size 24, min 14
+    stats_font = fit_text(sd, stats, font_reg, start_size=24, max_width=avail_w)
+    # vertical centering
+    lbbox = sd.textbbox((0,0), by_label, font=by_font)
+    label_h = lbbox[3]-lbbox[1]
     ly = (strip_h - label_h)//2
-    sf_h = sd.textbbox((0,0), stats, font=stats_font)[3]
+    sbbox = sd.textbbox((0,0), stats, font=stats_font)
+    sf_h = sbbox[3]-sbbox[1]
     sy = (strip_h - sf_h)//2
-    sd.text((24,ly), by_label, font=by_font, fill=ORANGE)
-    sd.text((stats_x,sy), stats, font=stats_font, fill=WHITE)
+    # draw once
+    sd.text((24, ly), by_label, font=by_font, fill=ORANGE)
+    sd.text((stats_start_x, sy), stats, font=stats_font, fill=WHITE)
     canvas.paste(strip, (strip_x, strip_y), strip)
 
     # footer at y ~955

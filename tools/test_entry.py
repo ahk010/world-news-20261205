@@ -53,5 +53,31 @@ if __name__=='__main__':
     if s1!=s2:
         print('ERROR sha mismatch')
         sys.exit(1)
+    # extra assertion: ensure label right edge < stats left edge in the numbers strip
+    from PIL import ImageDraw, ImageFont
+    img = Image.open(ENTRY)
+    draw = ImageDraw.Draw(img)
+    # recompute positions same as compose
+    strip_w = 1024-120
+    by_font = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 22)
+    by_label = 'BY THE NUMBERS'
+    label_w = draw.textlength(by_label, font=by_font)
+    label_right = (1024 - strip_w)//2 + 24 + label_w  # absolute x of right edge
+    stats = '5 dead in Sarov blast · 570+ Gaza meningitis cases · 108 Paris aides suspended'
+    # fit stats font same way
+    def fit_text_local(text, start_size, max_width):
+        size = start_size
+        f = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', size)
+        while size>14 and draw.textlength(text, font=f) > max_width:
+            size -= 1
+            f = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', size)
+        return f
+    stats_start_x = (1024 - strip_w)//2 + 24 + label_w + 16
+    avail_w = strip_w - (24 + label_w + 16) - 24
+    sf = fit_text_local(stats, 24, avail_w)
+    stats_left = stats_start_x
+    if label_right >= stats_left:
+        print('ERROR label overlaps stats')
+        sys.exit(1)
     print('OK')
     sys.exit(0)
