@@ -9,92 +9,57 @@ OUT = os.path.join(ROOT, 'entry.png')
 font_bold = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
 font_reg = '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'
 
-PANELS = [
-    ('OBITUARY', 'Buffett dies at 96', 'buffett-obit.jpg'),
-    ('ASIA', 'China tunnel fire kills 26', 'china-tunnel.jpg'),
-    ('EUROPE', 'Kyiv hit; Poland vows reply', 'kyiv-poland.jpg'),
-    ('MIDDLE EAST', 'F-16 down near Hormuz', 'hormuz-f16.jpg'),
-    ('MARKETS', 'Bitcoin below $50,000', 'btc-crash.jpg'),
-    ('AFRICA', 'Gambia votes with marbles', 'gambia-vote-v2.jpg'),
-]
-
-HEADLINES = [
-    ('US', 'Bolton sentenced to 6 months'),
-    ('US', 'Hasan execution cleared by court'),
-    ('US', 'TSMC US investment hits $365B'),
-    ('US', 'Epstein files bill reaches Trump'),
-    ('US', 'ICE officer shoots man in Texas'),
-    ('EUROPE', 'Russia pummels Kyiv; 2 killed'),
-    ('EUROPE', 'Poland vows to shoot down missiles'),
-    ('EUROPE', 'EU adopts new Russia sanctions'),
-    ('EUROPE', 'France deports activist Malm'),
-    ('EUROPE', 'Ransomware hits 225,000 patients'),
-    ('MIDDLE EAST', 'Houthi missile at Riyadh downed'),
-    ('MIDDLE EAST', 'Houthis hit Farasan Port'),
-    ('MIDDLE EAST', 'Tanker hit near Fujairah'),
-    ('MIDDLE EAST', 'Iran seizes US drone vessel'),
-    ('MIDDLE EAST', 'Doha Forum opens in Qatar'),
-    ('ASIA', 'China tunnel fire kills 26'),
-    ('ASIA', 'Yoon sentence cut to 23 years'),
-    ('ASIA', 'Woolworths hack hits 14M'),
-    ('ASIA', 'NZ seizes 156kg of cocaine'),
-    ('ASIA', 'China hackers hit CIA and FBI'),
-    ('AFRICA', 'Gambia votes with marbles'),
-    ('AFRICA', 'Tunisia recovers 23 migrants'),
-    ('AFRICA', 'Madagascar warrant for Rajoelina'),
-    ('AFRICA', 'Nigeria signs refinery deal'),
-    ('AMERICAS', 'Buffett dies at 96'),
-    ('AMERICAS', 'Bitcoin falls below $50,000'),
-    ('AMERICAS', 'Nvidia delays quarterly filing'),
-    ('AMERICAS', 'Cuba denounces leaflet drop'),
-    ('AMERICAS', 'Forest renamed after John Wayne'),
-]
-
 W = H = 1024
 BG = (11, 31, 58)
+CARD = (16, 42, 72)
 ORANGE = (255, 140, 0)
-WHITE = (255, 255, 255)
-FOOTER_GRAY = (170, 170, 170)
+WHITE = (245, 245, 245)
+GRAY = (165, 175, 190)
+
+CARDS = [
+    ('1', 'THE GAMBIA', 'Gambia votes with marbles', 'Over 1.1M voters drop marbles to pick a president; Adama Barrow seeks a third term.', 'IEC · Al Jazeera', 'gambia-vote-v2.jpg'),
+    ('2', 'CHINA', 'Tunnel fire kills 26', 'A truck blaze in a Fujian tunnel trapped a bus; 10 injured, driver detained.', 'Xinhua · AP', 'china-tunnel.jpg'),
+    ('3', 'UKRAINE', 'Kyiv pounded; Poland vows reply', 'Russian strikes killed 2 in Kyiv; Poland says it may shoot down missiles over Ukraine.', 'Ukrinform · Reuters', 'kyiv-poland.jpg'),
+    ('4', 'HORMUZ', 'F-16 down, pilot rescued', 'A US jet went down near the Strait of Hormuz; a drone boat recovered the pilot.', 'WSJ · CENTCOM', 'hormuz-f16.jpg'),
+    ('5', 'MARKETS', 'Bitcoin falls below $50,000', 'BTC hit $49,595, down 38% in a month, its first break below $50K since 2024.', 'CoinMarketCap', 'btc-crash.jpg'),
+    ('6', 'OBITUARY', 'Buffett dies at 96', 'The Oracle of Omaha ran Berkshire for six decades; Greg Abel takes over.', 'Berkshire · WSJ', 'buffett-obit.jpg'),
+    ('7', 'UNITED STATES', 'Bolton gets six months', 'Ex-national security adviser sentenced for keeping classified records; fined $2M.', 'AP · Reuters', 'icon-gavel.jpg'),
+    ('8', 'SOUTH KOREA', 'Yoon sentence cut to 23 years', 'Appeals court reduced his term over drone incursions into the North.', 'Yonhap', 'icon-seoul.jpg'),
+    ('9', 'TECHNOLOGY', 'Nvidia misses 10-Q filing', 'The board is probing CEO Jensen Huang as the chipmaker delays its report.', 'SEC filing', 'icon-chip.jpg'),
+]
+
+NUMBERS = [
+    ('26', 'dead in tunnel fire'),
+    ('1.1M', 'Gambia voters'),
+    ('$49,595', 'Bitcoin price'),
+    ('65 yrs', 'since last execution'),
+    ('225k', 'patient records hacked'),
+]
+
+ALSO = [
+    'Houthi missile at Riyadh downed',
+    'Houthis hit Farasan Port',
+    'Tanker hit near Fujairah',
+    'Doha Forum opens in Qatar',
+    'Hasan execution cleared',
+    'TSMC US investment hits $365B',
+    'Epstein files bill reaches Trump',
+    'Woolworths hack hits 14M',
+    'NZ seizes 156kg of cocaine',
+    'Tunisia recovers 23 migrants',
+    'Madagascar warrant for Rajoelina',
+    'Sweden unveils new cabinet',
+]
 
 
-def rounded_mask(size, r=20):
-    w, h = size
-    mask = Image.new('L', size, 0)
-    d = ImageDraw.Draw(mask)
-    d.rounded_rectangle((0, 0, w, h), radius=r, fill=255)
-    return mask
+def rounded(draw, box, r, fill):
+    draw.rounded_rectangle(box, radius=r, fill=fill)
 
 
-def fit_font(draw, text, font_path, max_w, max_h, start_size=36):
-    size = start_size
-    font = ImageFont.truetype(font_path, size)
-    while size > 6:
-        b = draw.textbbox((0, 0), text, font=font)
-        if (b[2] - b[0]) <= max_w and (b[3] - b[1]) <= max_h:
-            break
-        size -= 1
-        font = ImageFont.truetype(font_path, size)
-    return font
-
-
-def fit_text(draw, text, font_path, start_size, max_width):
-    size = start_size
-    font = ImageFont.truetype(font_path, size)
-    while size > 7 and draw.textlength(text, font=font) > max_width:
-        size -= 1
-        font = ImageFont.truetype(font_path, size)
-    return font
-
-
-def draw_panel(tile, img_path, size=(300, 170)):
-    w, h = size
-    try:
-        im = Image.open(img_path).convert('RGB')
-    except Exception:
-        im = Image.new('RGB', size, (80, 80, 80))
+def cover(im, w, h):
     im_ratio = im.width / im.height
-    target_ratio = w / h
-    if im_ratio > target_ratio:
+    target = w / h
+    if im_ratio > target:
         new_h = h
         new_w = int(im_ratio * new_h)
     else:
@@ -103,122 +68,157 @@ def draw_panel(tile, img_path, size=(300, 170)):
     im = im.resize((new_w, new_h), Image.LANCZOS)
     left = (new_w - w) // 2
     top = (new_h - h) // 2
-    im = im.crop((left, top, left + w, top + h))
+    return im.crop((left, top, left + w, top + h))
 
-    base = Image.new('RGB', (w, h), (0, 0, 0))
-    base.paste(im, (0, 0))
 
-    grad_h = int(h * 0.42)
-    grad = Image.new('RGBA', (w, grad_h), (0, 0, 0, 0))
-    gd = ImageDraw.Draw(grad)
-    for i in range(grad_h):
-        a = int(200 * (i / grad_h))
-        gd.line([(0, i), (w, i)], fill=(5, 10, 20, a))
-    base.paste(grad, (0, h - grad_h), grad)
+def wrap(draw, text, font, max_w):
+    words = text.split()
+    lines, cur = [], ''
+    for w in words:
+        t = (cur + ' ' + w).strip()
+        if draw.textlength(t, font=font) <= max_w or not cur:
+            cur = t
+        else:
+            lines.append(cur)
+            cur = w
+    if cur:
+        lines.append(cur)
+    return lines
 
-    draw = ImageDraw.Draw(base)
-    label_font = fit_font(draw, tile[0], font_bold, max_w=int(w * 0.9), max_h=20, start_size=15)
-    pad_x = 8
-    draw.text((pad_x, h - grad_h + 4), tile[0], font=label_font, fill=ORANGE)
-    lb = draw.textbbox((0, 0), tile[0], font=label_font)
-    label_h = lb[3] - lb[1]
-    title_font = fit_text(draw, tile[1], font_reg, start_size=15, max_width=w - pad_x * 2)
-    draw.text((pad_x, h - grad_h + 8 + label_h), tile[1], font=title_font, fill=WHITE)
 
-    mask = rounded_mask((w, h), r=10)
-    out = Image.new('RGBA', (w, h))
-    out.paste(base, (0, 0), mask)
-    return out
+def fit_head(draw, text, max_w, max_lines=2):
+    for size in range(15, 9, -1):
+        f = ImageFont.truetype(font_bold, size)
+        lines = wrap(draw, text, f, max_w)
+        if len(lines) <= max_lines:
+            return f, lines
+    return ImageFont.truetype(font_bold, 10), wrap(draw, text, ImageFont.truetype(font_bold, 10), max_w)[:max_lines]
+
+
+def draw_card(canvas, card, x, y, w=300, h=172):
+    num, region, head, summary, source, img = card
+    draw = ImageDraw.Draw(canvas)
+    rounded(draw, (x, y, x + w, y + h), 8, CARD)
+    try:
+        im = cover(Image.open(os.path.join(ASSETS, img)).convert('RGB'), w, 78)
+    except Exception:
+        im = Image.new('RGB', (w, 78), (60, 60, 60))
+    canvas.paste(im, (x, y))
+    # number badge
+    draw.ellipse((x + 6, y + 6, x + 30, y + 30), fill=ORANGE)
+    nf = ImageFont.truetype(font_bold, 13)
+    nb = draw.textbbox((0, 0), num, font=nf)
+    draw.text((x + 18 - (nb[2] - nb[0]) / 2, y + 11), num, font=nf, fill=BG)
+    # region
+    rf = ImageFont.truetype(font_bold, 9)
+    draw.text((x + 8, y + 84), region, font=rf, fill=ORANGE)
+    # headline
+    hf, lines = fit_head(draw, head, w - 16)
+    ty = y + 96
+    for line in lines:
+        draw.text((x + 8, ty), line, font=hf, fill=WHITE)
+        ty += hf.size + 2
+    # summary
+    sf = ImageFont.truetype(font_reg, 9)
+    sl = wrap(draw, summary, sf, w - 16)[:2]
+    sy = y + 134
+    for line in sl:
+        draw.text((x + 8, sy), line, font=sf, fill=GRAY)
+        sy += 11
+    # source
+    srcf = ImageFont.truetype(font_reg, 8)
+    sw = draw.textlength(source, font=srcf)
+    draw.text((x + w - 8 - sw, y + h - 14), source, font=srcf, fill=(120, 140, 165))
 
 
 def compose():
     canvas = Image.new('RGB', (W, H), BG)
     draw = ImageDraw.Draw(canvas)
 
-    top_label = 'THE WORLD IN ONE PICTURE · SATURDAY'
-    date_text = '5 DECEMBER 2026'
-    fl_font = ImageFont.truetype(font_reg, 18)
-    dt_font = ImageFont.truetype(font_bold, 52)
-    sub_font = ImageFont.truetype(font_reg, 14)
+    # header
+    f1 = ImageFont.truetype(font_bold, 12)
+    draw.text((52, 10), 'THE WORLD IN ONE PICTURE', font=f1, fill=ORANGE)
+    f2 = ImageFont.truetype(font_reg, 10)
+    right = '21 STORIES · 6 REGIONS · 5 DEC 2026'
+    draw.text((W - 52 - draw.textlength(right, font=f2), 11), right, font=f2, fill=GRAY)
 
-    tb = draw.textbbox((0, 0), top_label, font=fl_font)
-    draw.text(((W - (tb[2] - tb[0])) / 2, 12), top_label, font=fl_font, fill=ORANGE)
-    db = draw.textbbox((0, 0), date_text, font=dt_font)
-    draw.text(((W - (db[2] - db[0])) / 2, 34), date_text, font=dt_font, fill=WHITE)
-    sub = '30 dated stories from every region · every source checked 5 Dec'
-    sb = draw.textbbox((0, 0), sub, font=sub_font)
-    draw.text(((W - (sb[2] - sb[0])) / 2, 92), sub, font=sub_font, fill=FOOTER_GRAY)
+    mast = 'Saturday 5 December 2026'
+    mf = ImageFont.truetype(font_bold, 44)
+    mb = draw.textbbox((0, 0), mast, font=mf)
+    draw.text(((W - (mb[2] - mb[0])) / 2, 26), mast, font=mf, fill=WHITE)
 
-    cols = 3
-    panel_w, panel_h = 300, 170
-    spacing = 10
-    total_w = cols * panel_w + (cols - 1) * spacing
-    start_x = (W - total_w) // 2
-    start_y = 114
-    for idx, info in enumerate(PANELS):
-        col = idx % cols
-        row = idx // cols
-        x = start_x + col * (panel_w + spacing)
-        y = start_y + row * (panel_h + spacing)
-        pimg = draw_panel((info[0], info[1]), os.path.join(ASSETS, info[2]), size=(panel_w, panel_h))
-        canvas.paste(pimg, (x, y), pimg)
+    sub = 'Gambia votes · Kyiv pounded · Fort Hood execution set · F-16 down near Hormuz'
+    sf = ImageFont.truetype(font_reg, 13)
+    sb = draw.textbbox((0, 0), sub, font=sf)
+    draw.text(((W - (sb[2] - sb[0])) / 2, 80), sub, font=sf, fill=GRAY)
 
-    # headlines section
-    head_y = 480
-    hf = ImageFont.truetype(font_bold, 17)
-    draw.text((start_x, head_y), 'THE DAY IN 30 HEADLINES', font=hf, fill=ORANGE)
-    hf2 = ImageFont.truetype(font_reg, 12)
-    draw.text((start_x + 260, head_y + 3), 'all dated 4-5 Dec 2026 · grouped by region', font=hf2, fill=FOOTER_GRAY)
+    tick = 'TODAY\'S THEMES  war · elections · markets · justice · technology · climate'
+    tf = ImageFont.truetype(font_reg, 9)
+    draw.text((52, 100), tick, font=tf, fill=(130, 150, 175))
 
-    region_font = ImageFont.truetype(font_bold, 11)
-    line_h = 31
-    col_w = 300
-    text_y0 = head_y + 30
-    for i, (region, text) in enumerate(HEADLINES[:30]):
-        col = i // 10
-        row = i % 10
-        x = start_x + col * (col_w + 10)
-        y = text_y0 + row * line_h
-        draw.text((x, y + 2), region, font=region_font, fill=ORANGE)
-        rw = draw.textlength(region, font=region_font)
-        tfont = fit_text(draw, text, font_reg, start_size=13, max_width=col_w - rw - 8)
-        draw.text((x + rw + 6, y), text, font=tfont, fill=WHITE)
+    draw.line((52, 112, W - 52, 112), fill=(40, 70, 110), width=1)
 
-    # stats strip
-    strip_top = 812
-    strip_h = 52
-    strip_w = W - 120
-    strip_x = (W - strip_w) // 2
-    strip = Image.new('RGBA', (strip_w, strip_h), (0, 0, 0, 0))
-    sd = ImageDraw.Draw(strip)
-    sd.rounded_rectangle((0, 0, strip_w, strip_h), radius=10, fill=(5, 10, 20, 220))
-    by_label = 'BY THE NUMBERS'
-    by_font = ImageFont.truetype(font_bold, 18)
-    stats = '26 dead in Fujian · BTC $49,595 · Buffett 96 · 225k patient records · 14M Woolworths records'
-    label_w = sd.textlength(by_label, font=by_font)
-    stats_start_x = 20 + label_w + 14
-    avail_w = strip_w - stats_start_x - 20
-    stats_font = fit_text(sd, stats, font_reg, start_size=19, max_width=avail_w)
-    lb = sd.textbbox((0, 0), by_label, font=by_font)
-    ly = (strip_h - (lb[3] - lb[1])) // 2
-    sb2 = sd.textbbox((0, 0), stats, font=stats_font)
-    sy = (strip_h - (sb2[3] - sb2[1])) // 2
-    sd.text((20, ly), by_label, font=by_font, fill=ORANGE)
-    sd.text((stats_start_x, sy), stats, font=stats_font, fill=WHITE)
-    canvas.paste(strip, (strip_x, strip_top), strip)
+    # in numbers
+    rounded(draw, (52, 116, W - 52, 158), 6, (8, 22, 42))
+    colw = (W - 104) / 5
+    for i, (big, label) in enumerate(NUMBERS):
+        cx = 52 + i * colw + 14
+        bf = ImageFont.truetype(font_bold, 18)
+        draw.text((cx, 120), big, font=bf, fill=ORANGE)
+        lf = ImageFont.truetype(font_reg, 8)
+        draw.text((cx, 143), label, font=lf, fill=GRAY)
 
-    # footer: date check, sources, also today
-    footer_lines = [
-        'DATE CHECK: Saturday, 5 December 2026 — every headline dated 4-5 Dec 2026',
-        'SOURCES: AP · Anadolu · Reuters · WSJ · BBC · Al Jazeera · France 24',
-        'ALSO TODAY: Bolton 6 months · Hasan execution cleared · Houthis hit Farasan · Doha Forum opens',
+    # cards 3x3
+    cw, ch, gap = 300, 172, 8
+    x0 = (W - (3 * cw + 2 * gap)) // 2
+    y0 = 168
+    for i, card in enumerate(CARDS):
+        col = i % 3
+        row = i // 3
+        draw_card(canvas, card, x0 + col * (cw + gap), y0 + row * (ch + gap))
+
+    # bottom: map + also today
+    by = y0 + 3 * (ch + gap) + 4
+    map_path = os.path.join(ASSETS, 'world-map.jpg')
+    if os.path.exists(map_path):
+        m = cover(Image.open(map_path).convert('RGB'), 300, 150)
+        canvas.paste(m, (x0, by))
+    pins = [(0.45, 0.56, '1'), (0.79, 0.44, '2'), (0.56, 0.33, '3'), (0.62, 0.48, '4'),
+            (0.48, 0.36, '5'), (0.22, 0.38, '6'), (0.27, 0.42, '7'), (0.80, 0.40, '8'), (0.15, 0.40, '9')]
+    pf = ImageFont.truetype(font_bold, 8)
+    for px, py, n in pins:
+        cx, cy = x0 + px * 300, by + py * 150
+        draw.ellipse((cx - 7, cy - 7, cx + 7, cy + 7), fill=ORANGE, outline=BG)
+        nb = draw.textbbox((0, 0), n, font=pf)
+        draw.text((cx - (nb[2] - nb[0]) / 2, cy - 5), n, font=pf, fill=BG)
+    mf2 = ImageFont.truetype(font_reg, 8)
+    draw.text((x0 + 6, by + 136), 'WHERE IT HAPPENED', font=mf2, fill=WHITE)
+
+    ax = x0 + 308
+    aw = W - 52 - ax
+    rounded(draw, (ax, by, W - 52, by + 150), 6, CARD)
+    af = ImageFont.truetype(font_bold, 11)
+    draw.text((ax + 10, by + 8), 'ALSO TODAY', font=af, fill=ORANGE)
+    itemf = ImageFont.truetype(font_reg, 8.5)
+    for i, item in enumerate(ALSO):
+        col = i // 6
+        row = i % 6
+        ix = ax + 10 + col * (aw / 2)
+        iy = by + 28 + row * 19
+        draw.text((ix, iy), '· ' + item, font=itemf, fill=WHITE)
+
+    # footer
+    fy = by + 158
+    ff = ImageFont.truetype(font_reg, 9)
+    lines = [
+        'DATE CHECK — every story dated 4-5 Dec 2026 · UTC day boundaries respected',
+        'SOURCES: AP · Reuters · Anadolu · WSJ · BBC · Al Jazeera · Yonhap · SEC · IEC',
+        'Original editorial layout · all images AI illustrations · compiled 5 Dec 2026',
     ]
-    y = 880
-    for line in footer_lines:
-        f = fit_text(draw, line, font_reg, start_size=14, max_width=W - 100)
-        lb = draw.textbbox((0, 0), line, font=f)
-        draw.text(((W - (lb[2] - lb[0])) / 2, y), line, font=f, fill=FOOTER_GRAY)
-        y += 26
+    for line in lines:
+        lb = draw.textbbox((0, 0), line, font=ff)
+        draw.text(((W - (lb[2] - lb[0])) / 2, fy), line, font=ff, fill=(140, 155, 175))
+        fy += 14
 
     canvas.save(OUT, format='PNG')
     canvas.save(OUT, format='PNG', optimize=True)
