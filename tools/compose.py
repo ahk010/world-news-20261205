@@ -1,62 +1,122 @@
 from PIL import Image, ImageDraw, ImageFont
-import os, sys, hashlib
+import os, sys, hashlib, textwrap
 
 OUT='out'
 ASSETS='assets/panels'
 os.makedirs(OUT, exist_ok=True)
 os.makedirs(ASSETS, exist_ok=True)
 
-W,H=1024,1100
-canvas=Image.new('RGB',(W,H),(30,30,30))
+W,H=1024,1024
+bg_color=(11,31,58) # #0B1F3A
+canvas=Image.new('RGB',(W,H),bg_color)
 d=ImageDraw.Draw(canvas)
 
-# basic fonts fallback
-try:
-    F_bold=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',40)
-    F_reg=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',13)
-    F_small=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',8)
-    F_mono=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',10)
-except:
-    F_bold=ImageFont.load_default()
-    F_reg=ImageFont.load_default()
-    F_small=ImageFont.load_default()
-    F_mono=ImageFont.load_default()
+# fonts
+def load_font(name, size, bold=False):
+    paths=[f'/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf']
+    for p in paths:
+        if os.path.exists(p):
+            try:
+                return ImageFont.truetype(p, size)
+            except:
+                continue
+    return ImageFont.load_default()
 
-# Top bar
-d.rectangle([0,0,W,140],fill=(20,20,20))
-d.text((60,16), 'THE WORLD IN ONE PICTURE', font=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',10) if os.path.exists('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf') else F_small, fill=(255,140,0))
-d.text((W-360,16), '28 STORIES · 6 REGIONS · 5 DEC 2026', font=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',9) if os.path.exists('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf') else F_small, fill=(160,160,160))
-# big title centered
+F_title=load_font('bold',40)
+F_top_small=load_font('reg',10)
+F_top_right=load_font('reg',9)
+F_sub=load_font('reg',12)
+F_utc=load_font('reg',8)
+F_num=load_font('bold',16)
+F_num_label=load_font('reg',8)
+F_region=load_font('bold',8)
+F_head=load_font('bold',12)
+F_summary=load_font('reg',8)
+F_why_label=load_font('bold',7)
+F_why_text=load_font('reg',8)
+F_source=load_font('reg',7)
+F_also_title=load_font('bold',10)
+F_also=load_font('reg',8)
+F_footer=load_font('reg',8)
+
+# Helper: wrap text to fit pixel width, max lines with ellipsis
+def wrap_pixels(text, font, max_width, max_lines):
+    words=text.split()
+    lines=[]
+    cur=''
+    for w in words:
+        test = (cur + ' ' + w).strip()
+        if d.textlength(test, font=font) <= max_width:
+            cur = test
+        else:
+            if cur=='':
+                # single long word, truncate
+                cur=w
+            lines.append(cur)
+            cur=w
+            if len(lines)>=max_lines:
+                break
+    if cur and len(lines)<max_lines:
+        lines.append(cur)
+    # if overflow
+    if len(lines)>max_lines:
+        lines=lines[:max_lines]
+    if len(lines)==max_lines:
+        # ensure last line fits, add ellipsis if needed
+        last=lines[-1]
+        while d.textlength(last + '...', font=font) > max_width and len(last)>0:
+            last=last[:-1]
+        lines[-1]= last + ('...' if last!=lines[-1] else '')
+    return lines
+
+# Top elements
+d.text((16,8), 'THE WORLD IN ONE PICTURE', font=F_top_small, fill=(255,140,0))
 title='Saturday 5 December 2026'
-w_t,h_t=F_bold.getsize(title) if hasattr(F_bold, 'getsize') else (len(title)*10,40)
-d.text(((W-w_t)/2,18), title, font=F_bold, fill=(255,255,255))
+# ensure centered and not overlapping top-left
+w_title=d.textlength(title, font=F_title)
+d_title_x=(W-w_title)/2
+# right top text right aligned
+right_txt='28 STORIES · 6 REGIONS · 5 DEC 2026'
+w_rt=d.textlength(right_txt, font=F_top_right)
+d.text((W-16-w_rt,8), right_txt, font=F_top_right, fill=(160,160,160))
+# ensure no overlap: if title overlaps left or right texts, nudge title
+left_limit=16+ d.textlength('THE WORLD IN ONE PICTURE', font=F_top_small) + 8
+right_limit=W-16-w_rt-8
+if d_title_x < left_limit:
+    d_title_x = left_limit
+if d_title_x + w_title > right_limit:
+    d_title_x = right_limit - w_title
+d.text((d_title_x,16), title, font=F_title, fill=(255,255,255))
+
 # subtitle
-d.text((60,70), 'Gambia votes · Kyiv pounded · Fort Hood execution set · F-16 down near Hormuz', font=F_reg, fill=(180,180,180))
+subtitle='Gambia votes · Kyiv pounded · Fort Hood execution set · F-16 down near Hormuz'
+w_sub=d.textlength(subtitle, font=F_sub)
+d_sub_x=(W-w_sub)/2
+d.text((d_sub_x,64), subtitle, font=F_sub, fill=(180,180,180))
 
 # UTC strip
-d.rectangle([40,92, W-40,112], fill=(40,40,40))
-utc_x=50
-items=['00:29 Kyiv missile downed','08:00 Gambia polls open','12:30 Chevron-Lebanon deal','14:00 Doha Forum opens','17:00 Gambia polls close','19:00 Fort Hood execution']
-for i,it in enumerate(items):
-    d.text((utc_x,96), it, font=F_small, fill=(160,160,160))
-    utc_x+=160
+d.rounded_rectangle([40,86,W-40,104], radius=6, fill=(6,18,40))
+utc_items=['00:29 Kyiv missile downed','08:00 Gambia polls open','12:30 Chevron-Lebanon deal','14:00 Doha Forum opens','17:00 Gambia polls close','19:00 Fort Hood execution']
+spacing=(W-80)/6
+for i,it in enumerate(utc_items):
+    x=40 + i*spacing + 8
+    d.text((x,88), it, font=F_utc, fill=(170,170,170))
 
 # Numbers strip
-d.rectangle([40,118,W-40,158], fill=(40,40,40))
+d.rounded_rectangle([40,110,W-40,152], radius=6, fill=(6,18,40))
 nums=['1.1M','26','$49,595','65','225k','14M']
 labels=['Gambia voters','dead in tunnel','Bitcoin','yrs since execution','records hacked','Woolworths accounts']
-x=60
 for i in range(6):
-    d.text((x,122), nums[i], font=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',16) if os.path.exists('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf') else F_reg, fill=(255,140,0))
-    d.text((x,142), labels[i], font=F_small, fill=(160,160,160))
-    x+=160
+    x=40 + i*spacing + 8
+    d.text((x,116), nums[i], font=F_num, fill=(255,140,0))
+    d.text((x,136), labels[i], font=F_num_label, fill=(160,160,160))
 
-# Cards grid
+# Cards
 card_w,card_h=242,180
 cols=4
 rows=3
 start_x=16
-start_y=164
+start_y=160
 gap=8
 cards=[
 ('THE GAMBIA','Gambia votes with marbles','Over 1.1M voters drop marbles to pick a president; Adama Barrow seeks a third term.','Only the second vote since Jammeh\'s 2017 ouster.','IEC · Al Jazeera','gambia-vote-v2.jpg','TODAY'),
@@ -73,86 +133,107 @@ cards=[
 ('UNITED STATES','Epstein files bill reaches Trump','Bipartisan bill forcing release of Epstein files passed the House and reached the president.','Tests Trump\'s promise to release the files.','AP · Reuters','icon-doc.png','TODAY')
 ]
 
-# helper to ensure icons exist
-from PIL import ImageColor
-for name in ['icon-cart.png','icon-lock.png','icon-doc.png']:
-    p=os.path.join(ASSETS,name)
-    if not os.path.exists(p):
-        im=Image.new('RGBA',(64,64),(255,255,255,0))
-        dr=ImageDraw.Draw(im)
-        dr.ellipse([8,8,56,56], fill=(255,140,0))
-        dr.text((20,18), name[5], fill=(0,0,0))
-        im.save(p)
-
-# draw cards
+last_line_positions=[]
 for idx,c in enumerate(cards):
     col=idx%cols
     row=idx//cols
     x=start_x+col*(card_w+gap)
     y=start_y+row*(card_h+gap)
     # card bg
-    d.rectangle([x,y,x+card_w,y+card_h], fill=(24,24,24))
-    # placeholder image box
-    img_box=(x,y,x+card_w,y+70)
-    d.rectangle(img_box, fill=(60,60,60))
-    # number circle
-    ncx, ncy = x+16, y+16
+    d.rectangle([x,y,x+card_w,y+card_h], fill=(8,16,30))
+    # image cover
+    img_path=os.path.join(ASSETS,c[5])
+    if os.path.exists(img_path):
+        try:
+            im=Image.open(img_path).convert('RGB')
+            im=im.resize((card_w,70), Image.LANCZOS)
+            canvas.paste(im,(x,y))
+        except:
+            d.rectangle([x,y,x+card_w,y+70], fill=(60,60,60))
+    else:
+        d.rectangle([x,y,x+card_w,y+70], fill=(60,60,60))
+    # number circle 24px
+    ncx, ncy = x+16, y+12
     d.ellipse([ncx-12,ncy-12,ncx+12,ncy+12], fill=(255,140,0))
-    d.text((ncx-6,ncy-10),str(idx+1), font=F_mono, fill=(0,0,0))
+    d.text((ncx-6,ncy-10),str(idx+1), font=F_region, fill=(0,0,0))
     # status tag
     status=c[6]
     tag_color={'OFFICIAL':(0,160,80),'CONFIRMED':(0,110,255),'TODAY':(255,140,0),'BREAKING':(220,20,60)}.get(status,(120,120,120))
-    d.rectangle([x+card_w-74,y+8,x+card_w-8,y+26], fill=tag_color)
-    d.text((x+card_w-68,y+10), status, font=F_small, fill=(255,255,255))
+    d.rectangle([x+card_w-8-64,y+6,x+card_w-8,y+6+16], fill=tag_color)
+    # status text centered
+    st_w=d.textlength(status, font=F_utc)
+    d.text((x+card_w-8-32 - st_w/2, y+8), status, font=F_utc, fill=(255,255,255))
     # region
-    d.text((x+8,y+76), c[0], font=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',8) if os.path.exists('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf') else F_small, fill=(255,140,0))
-    # title
-    d.text((x+8,y+92), c[1][:80], font=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',12) if os.path.exists('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf') else F_reg, fill=(255,255,255))
-    # summary
-    d.text((x+8,y+116), c[2][:140], font=F_small, fill=(160,160,160))
+    d.text((x+8,y+76), c[0], font=F_region, fill=(255,140,0))
+    # title wrap max 2 lines within width card_w-16
+    title_lines=wrap_pixels(c[1], F_head, card_w-16, 2)
+    ty= y+90
+    for line in title_lines:
+        d.text((x+8,ty), line, font=F_head, fill=(255,255,255))
+        ty+= d.textlength('A', font=F_head)*1.6
+    # summary wrap 2 lines
+    sum_lines=wrap_pixels(c[2], F_summary, card_w-16, 2)
+    sy=y+118
+    for line in sum_lines:
+        d.text((x+8,sy), line, font=F_summary, fill=(160,160,160))
+        sy+= d.textlength('A', font=F_summary)*1.6
     # WHY
-    d.text((x+8,y+152), 'WHY IT MATTERS', font=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',7) if os.path.exists('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf') else F_small, fill=(255,140,0))
-    d.text((x+90,y+152), c[3][:60], font=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',7) if os.path.exists('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf') else F_small, fill=(255,255,255))
-    # source
-    d.text((x+card_w-80,y+card_h-14), c[4], font=F_small, fill=(140,140,140))
+    d.text((x+8,y+152), 'WHY IT MATTERS', font=F_why_label, fill=(255,140,0))
+    # why text one line
+    why_text=wrap_pixels(c[3], F_why_text, card_w-24-40, 1)[0]
+    d.text((x+110,y+152), why_text, font=F_why_text, fill=(255,255,255))
+    # source right bottom
+    d.text((x+card_w-8 - d.textlength(c[4], font=F_source), y+card_h-14), c[4], font=F_source, fill=(140,140,140))
+    # record last line y coordinate (last of summary or why)
+    last_y = max(sy, y+152)
+    last_line_positions.append(last_y)
 
 # bottom map and also today
-map_x, map_y = 40, 728
-map_w, map_h = 300,190
+map_x, map_y = 40, 720
+map_w, map_h = 300,210
 right_x = map_x+map_w+20
-# map box
-d.rectangle([map_x,map_y,map_x+map_w,map_y+map_h], fill=(16,16,16))
-# draw dots
+# map image
+map_path=os.path.join(ASSETS,'world-map.jpg')
+if os.path.exists(map_path):
+    try:
+        m=Image.open(map_path).convert('RGB').resize((map_w,map_h), Image.LANCZOS)
+        canvas.paste(m,(map_x,map_y))
+    except:
+        d.rectangle([map_x,map_y,map_x+map_w,map_y+map_h], fill=(16,16,16))
+else:
+    d.rectangle([map_x,map_y,map_x+map_w,map_y+map_h], fill=(16,16,16))
+# dots
 dots=[(0.45,0.58),(0.78,0.42),(0.56,0.30),(0.62,0.50),(0.15,0.35),(0.18,0.40),(0.20,0.42),(0.83,0.36),(0.12,0.38),(0.88,0.78),(0.22,0.45),(0.25,0.40)]
 for i,pt in enumerate(dots):
     px=map_x+int(pt[0]*map_w)
     py=map_y+int(pt[1]*map_h)
     d.ellipse([px-8,py-8,px+8,py+8], fill=(255,140,0))
-    d.text((px+10,py-8), str(i+1), font=F_small, fill=(255,255,255))
+    d.text((px+10,py-8), str(i+1), font=F_region, fill=(255,255,255))
 
 # ALSO TODAY box
-d.rectangle([right_x,map_y,right_x+660,map_y+map_h], fill=(22,22,22))
-d.text((right_x+12,map_y+8),'ALSO TODAY', font=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',10) if os.path.exists('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf') else F_bold, fill=(255,140,0))
+d.rounded_rectangle([right_x,map_y,right_x+660,map_y+map_h], radius=8, fill=(8,16,30))
+d.text((right_x+12,map_y+8),'ALSO TODAY', font=F_also_title, fill=(255,140,0))
 also=['Houthi missile at Riyadh downed','Houthis hit Farasan Port','Tanker hit near Fujairah','Iran seizes US drone vessel','TSMC US investment hits $365B','Hasan execution cleared','NZ seizes 156kg of cocaine','Tunisia recovers 23 migrants','Madagascar warrant for Rajoelina','Nigeria signs refinery deal','Cuba denounces leaflet drop','Forest renamed after John Wayne','Ice officer shoots man in Texas','EU adopts new Russia sanctions','Sweden unveils new cabinet','Doha Forum opens in Qatar']
 col1=also[:8]
 col2=also[8:]
 for i,txt in enumerate(col1):
-    d.text((right_x+12,map_y+36+i*18), txt, font=F_small, fill=(180,180,180))
+    d.text((right_x+12,map_y+36+i*18), txt, font=F_also, fill=(180,180,180))
 for i,txt in enumerate(col2):
-    d.text((right_x+340,map_y+36+i*18), txt, font=F_small, fill=(180,180,180))
+    d.text((right_x+340,map_y+36+i*18), txt, font=F_also, fill=(180,180,180))
 
-# footer
-foot_y=935
-d.text((40,foot_y), 'DATE CHECK — every story dated 4-5 Dec 2026 · UTC day boundaries respected', font=F_small, fill=(140,140,140))
-d.text((40,foot_y+15),'SOURCES: AP · Reuters · Anadolu · WSJ · BBC · Al Jazeera · Yonhap · SEC · IEC', font=F_small, fill=(140,140,140))
-d.text((40,foot_y+30),'Original editorial layout · all images AI illustrations · compiled 5 Dec 2026', font=F_small, fill=(140,140,140))
+# footer three lines centered
+foot_lines=['DATE CHECK — every story dated 4-5 Dec 2026 · UTC day boundaries respected','SOURCES: AP · Reuters · Anadolu · WSJ · BBC · Al Jazeera · Yonhap · SEC · IEC','Original editorial layout · all images AI illustrations · compiled 5 Dec 2026']
+for i,l in enumerate(foot_lines):
+    w=d.textlength(l, font=F_footer)
+    d.text(((W-w)/2,945 + i*15), l, font=F_footer, fill=(140,140,140))
+
+# print last line positions for each card
+for i,ypos in enumerate(last_line_positions, start=1):
+    print(f'Card {i} last-line-y: {ypos}')
 
 outf=os.path.join(OUT,'entry.png')
 canvas.save(outf)
-
-# print info for caller
 st=os.stat(outf)
-print(f"Wrote {outf} {canvas.size} {st.st_size} bytes")
-# sha256
-h=hashlib.sha256(open(outf,'rb').read()).hexdigest()
-print('sha256',h)
+print(f'Wrote {outf} {canvas.size} {st.st_size} bytes')
+sha=hashlib.sha256(open(outf,'rb').read()).hexdigest()
+print('sha256',sha)
