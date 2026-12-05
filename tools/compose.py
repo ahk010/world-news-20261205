@@ -24,6 +24,7 @@ ORANGE = (255,140,0)
 WHITE = (255,255,255)
 FOOTER_GRAY = (170,170,170)
 
+
 def rounded_mask(size, r=20):
     w,h = size
     mask = Image.new('L', size, 0)
@@ -132,11 +133,11 @@ def compose():
     cols = 3
     rows = 2
     panel_w = 320
-    panel_h = 300
-    spacing = 12
+    panel_h = 330
+    spacing = 14
     total_w = cols*panel_w + (cols-1)*spacing
     start_x = (W - total_w)//2
-    start_y = 150
+    start_y = 165
 
     for idx, info in enumerate(PANELS):
         col = idx % cols
@@ -147,30 +148,66 @@ def compose():
         pimg = draw_panel((info[0], info[1]), img_path, size=(panel_w, panel_h))
         canvas.paste(pimg, (x,y), pimg)
 
-    # footer
+    # numbers strip y=865-925
+    strip_top = 865
+    strip_h = 60
+    strip_w = W-120
+    strip_x = (W-strip_w)//2
+    strip_y = strip_top
+    r = 12
+    strip = Image.new('RGBA', (strip_w, strip_h), (0,0,0,0))
+    sd = ImageDraw.Draw(strip)
+    sd.rounded_rectangle((0,0,strip_w,strip_h), radius=r, fill=(5,10,20,220))
+    # label and text
+    by_label = 'BY THE NUMBERS'
+    by_font = ImageFont.truetype(font_bold, 20)
+    stats = '5 dead in Sarov blast · 570+ suspected Gaza meningitis cases · 108 Paris school aides suspended'
+    stats_font = ImageFont.truetype(font_reg, 20)
+    # draw label
+    sd.text((16,8), by_label, font=by_font, fill=ORANGE)
+    # draw stats, wrap if needed
+    # allow stats to the right of label
+    lb = sd.textbbox((0,0), by_label, font=by_font)
+    label_w = lb[2]-lb[0]
+    stats_x = 16 + label_w + 12
+    sd.text((stats_x,8), stats, font=stats_font, fill=WHITE)
+    canvas.paste(strip, (strip_x, strip_y), strip)
+
+    # footer at y ~955
     footer = 'ALSO TODAY: Putin to skip US-hosted G20 · Gaza meningitis cases top 570 · Buffett buried privately · Lagarde to chair WEF · Texas SWAT shooting wounds 5 deputies · Volunteers Day marked worldwide'
-    ffont = ImageFont.truetype(font_reg, 14)
-    # wrap to width
-    max_w = W-80
-    lines = []
+    ffont = ImageFont.truetype(font_reg, 17)
+    # wrap to two lines
+    max_w = W-120
     words = footer.split(' ')
+    lines = []
     cur = ''
     for w in words:
         tb = draw.textbbox((0,0), (cur+' '+w).strip(), font=ffont)
-        if (tb[2]-tb[0]) <= max_w:
+        if (tb[2]-tb[0]) <= max_w and (len(lines)<1 or tb[2]-tb[0]<=max_w):
             cur = (cur+' '+w).strip()
         else:
             lines.append(cur)
             cur = w
-    if cur:
+        if len(lines)>=2:
+            break
+    if cur and len(lines)<2:
         lines.append(cur)
-    y = H - 40 - len(lines)*18
+    y = 955
     for i,l in enumerate(lines):
         lb = draw.textbbox((0,0), l, font=ffont)
         lw = lb[2]-lb[0]
-        draw.text(((W - lw)/2, y + i*18), l, font=ffont, fill=FOOTER_GRAY)
+        draw.text(((W - lw)/2, y + i*22), l, font=ffont, fill=FOOTER_GRAY)
 
+    # save with optimization and possible quantize
     canvas.save(OUT, format='PNG')
+    # try optimized save
+    canvas.save(OUT, format='PNG', optimize=True)
+    size = os.path.getsize(OUT)
+    if size>1000000:
+        # quantize to 256 colors using median cut
+        q = canvas.convert('P', palette=Image.MEDIANCUT, colors=256)
+        q.save(OUT, format='PNG', optimize=True)
+
     print('Wrote', OUT)
 
 if __name__=='__main__':
