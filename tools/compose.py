@@ -1,7 +1,7 @@
 from PIL import Image, ImageDraw, ImageFont
 import os, sys, hashlib, textwrap
 
-OUT='out'
+OUT='.'
 ASSETS='assets/panels'
 os.makedirs(OUT, exist_ok=True)
 os.makedirs(ASSETS, exist_ok=True)
