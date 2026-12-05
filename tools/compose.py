@@ -34,13 +34,26 @@ def rounded_mask(size, r=20):
 
 
 def fit_font(draw, text, font_path, max_w, max_h, start_size=36, bold=False):
+    # keep for legacy uses: try to fit within width and height
     size = start_size
     font = ImageFont.truetype(font_path, size)
     def ss(f, t):
-        # use textbbox to compute size
         b = draw.textbbox((0,0), t, font=f)
         return (b[2]-b[0], b[3]-b[1])
     while (ss(font, text)[0] > max_w or ss(font, text)[1] > max_h) and size>6:
+        size -= 1
+        font = ImageFont.truetype(font_path, size)
+    return font
+
+
+def fit_text(draw, text, font_path, start_size, max_width):
+    """Return an ImageFont whose size is at most start_size and such that
+    draw.textlength(text, font=font) <= max_width. Decreases size by 1 each loop.
+    """
+    size = start_size
+    font = ImageFont.truetype(font_path, size)
+    # Pillow: draw.textlength gives advance width
+    while size>6 and draw.textlength(text, font=font) > max_width:
         size -= 1
         font = ImageFont.truetype(font_path, size)
     return font
@@ -161,16 +174,23 @@ def compose():
     # label and text
     by_label = 'BY THE NUMBERS'
     by_font = ImageFont.truetype(font_bold, 20)
-    stats = '5 dead in Sarov blast · 570+ suspected Gaza meningitis cases · 108 Paris school aides suspended'
-    stats_font = ImageFont.truetype(font_reg, 20)
+    stats = '5 dead in Sarov blast · 570+ Gaza meningitis cases · 108 Paris aides suspended'
     # draw label
     sd.text((16,8), by_label, font=by_font, fill=ORANGE)
-    # draw stats, wrap if needed
-    # allow stats to the right of label
+    # measure label width and available width for stats (24px side padding)
     lb = sd.textbbox((0,0), by_label, font=by_font)
     label_w = lb[2]-lb[0]
-    stats_x = 16 + label_w + 12
-    sd.text((stats_x,8), stats, font=stats_font, fill=WHITE)
+    stats_x = 24 + label_w + 12
+    avail_w = strip_w - stats_x - 24
+    # fit stats text to available width
+    stats_font = fit_text(sd, stats, font_reg, start_size=20, max_width=avail_w)
+    # vertically center texts (strip_h=60)
+    label_h = sd.textbbox((0,0), by_label, font=by_font)[3]
+    ly = (strip_h - label_h)//2
+    sf_h = sd.textbbox((0,0), stats, font=stats_font)[3]
+    sy = (strip_h - sf_h)//2
+    sd.text((24,ly), by_label, font=by_font, fill=ORANGE)
+    sd.text((stats_x,sy), stats, font=stats_font, fill=WHITE)
     canvas.paste(strip, (strip_x, strip_y), strip)
 
     # footer at y ~955
